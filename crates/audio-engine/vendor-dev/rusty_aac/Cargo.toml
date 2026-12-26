@@ -1,0 +1,24 @@
+[package]
+name = "rusty_aac"
+version = "2.3.1"
+edition = "2024"
+license = "Apache-2.0"
+description = "Pure-Rust AAC-LC encoder/decoder vendored as test-only fixture generator"
+readme = "README.md"
+
+[lib]
+name = "rusty_aac"
+path = "src/lib.rs"
+test = false
+doctest = false
+bench = false
+
+[features]
+default = ["simd"]
+lab = []
+profile = []
+simd = []
+simd-avx512 = ["simd"]
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "allow"

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="jm-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2f8f5"/>
+      <stop offset="52%" stop-color="#e5f0eb"/>
+      <stop offset="100%" stop-color="#dcebe5"/>
+    </linearGradient>
+    <radialGradient id="jm-sun" cx="76%" cy="22%" r="32%">
+      <stop offset="0%" stop-color="#1d8a6e" stop-opacity="0.16"/>
+      <stop offset="65%" stop-color="#76c2ab" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#e5f0eb" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jm-hill-1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9ccbbc" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#dfede7" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="jm-hill-2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5da892" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#d8eae3" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="960" fill="url(#jm-bg)"/>
+  <rect width="1600" height="960" fill="url(#jm-sun)"/>
+  <path d="M0 640 C260 540 520 620 820 560 C1120 500 1340 580 1600 500 V960 H0 Z" fill="url(#jm-hill-1)"/>
+  <path d="M0 740 C340 650 610 735 940 670 C1230 612 1420 678 1600 620 V960 H0 Z" fill="url(#jm-hill-2)"/>
+  <g fill="none" stroke="#1d8a6e" stroke-linecap="round">
+    <circle cx="1220" cy="210" r="96" stroke-width="1" opacity="0.18"/>
+    <circle cx="1220" cy="210" r="142" stroke-width="0.8" stroke-dasharray="8 10" opacity="0.14"/>
+    <path d="M160 340 C280 280 410 310 520 260" stroke-width="1.1" opacity="0.16"/>
+    <path d="M210 385 C310 340 415 358 495 322" stroke-width="0.8" opacity="0.12"/>
+  </g>
+</svg>

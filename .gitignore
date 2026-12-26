@@ -1,0 +1,9 @@
+target/
+node_modules/
+dist/
+.pnpm-store/
+.cargo-home/
+.probe/
+*.log
+.DS_Store
+apps/desktop/src-tauri/gen/

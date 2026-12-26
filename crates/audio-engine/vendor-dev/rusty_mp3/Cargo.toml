@@ -1,0 +1,23 @@
+[package]
+name = "rusty_mp3"
+version = "1.7.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Pure-Rust MP3 encoder/decoder vendored as test-only fixture generator"
+readme = "README.md"
+
+[lib]
+name = "rusty_mp3"
+path = "src/lib.rs"
+test = false
+doctest = false
+bench = false
+
+[features]
+env-tuning = []
+lab = []
+profile = []
+prometheus-telemetry = []
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "allow"

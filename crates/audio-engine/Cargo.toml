@@ -1,0 +1,23 @@
+[package]
+name = "sonora-audio-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Pure-Rust playback engine for Sonora: Symphonia decoding, normalized f32 ring queue, real-time cpal output and deterministic virtual clock."
+
+[dependencies]
+sonora-core = { path = "../core-model" }
+symphonia = { version = "=0.5.4", features = ["all"] }
+cpal = "=0.15.3"
+ringbuf = "=0.4.8"
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+opus-rs = { path = "vendor/opus-rs" }
+
+[dev-dependencies]
+flacenc = { version = "=0.5.1", default-features = false }
+rusty_aac = { path = "vendor-dev/rusty_aac" }
+rusty_mp3 = { path = "vendor-dev/rusty_mp3" }
+alac-encoder = { path = "vendor-dev/alac-encoder" }

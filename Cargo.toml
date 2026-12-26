@@ -1,0 +1,43 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/core-model",
+  "crates/audio-engine",
+  "crates/storage",
+  "crates/library",
+  "crates/sync",
+  "crates/metadata-scraper",
+  "crates/app-core",
+  "apps/desktop/src-tauri",
+]
+exclude = [
+    "crates/audio-engine/vendor/opus-rs",
+    "crates/audio-engine/vendor-dev/rusty_aac",
+    "crates/audio-engine/vendor-dev/rusty_mp3",
+    "crates/audio-engine/vendor-dev/alac-encoder",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[profile.dev]
+debug = 0
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true

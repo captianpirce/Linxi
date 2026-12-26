@@ -1,0 +1,37 @@
+[package]
+name = "sonora-storage"
+version.workspace = true
+edition.workspace = true
+description = "Rust-native read-only storage drivers and encrypted credential vault for Sonora"
+publish = false
+
+[lib]
+doctest = false
+
+[features]
+default = ["os-keyring"]
+os-keyring = ["dep:keyring"]
+
+[dependencies]
+sonora-core = { path = "../core-model" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
+url = "2.5"
+base64 = "0.22"
+percent-encoding = "2.3"
+aes-gcm = "0.10"
+argon2 = "0.5"
+zeroize = { version = "1.8", features = ["derive"] }
+parking_lot = "0.12"
+num-bigint = "0.4"
+roxmltree = "0.20"
+httpdate = "1"
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", optional = true, default-features = false, features = ["windows-native"] }
+
+[dev-dependencies]
+tempfile = "3"

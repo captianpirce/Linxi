@@ -1,0 +1,17 @@
+[package]
+name = "alac-encoder"
+version = "0.3.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "Pure-Rust ALAC encoder vendored as test-only fixture generator"
+readme = "readme.md"
+
+[lib]
+name = "alac_encoder"
+path = "src/lib.rs"
+test = false
+doctest = false
+bench = false
+
+[dependencies]
+log = "0.4"

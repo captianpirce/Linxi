@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="sn-sky" cx="50%" cy="18%" r="92%">
+      <stop offset="0%" stop-color="#13224a"/>
+      <stop offset="42%" stop-color="#0b132b"/>
+      <stop offset="100%" stop-color="#050814"/>
+    </radialGradient>
+    <radialGradient id="sn-neb-a" cx="18%" cy="16%" r="48%">
+      <stop offset="0%" stop-color="#72d6ff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#72d6ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sn-neb-b" cx="84%" cy="12%" r="46%">
+      <stop offset="0%" stop-color="#a98bff" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#a98bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sn-horizon" cx="50%" cy="62%" r="55%">
+      <stop offset="0%" stop-color="#72d6ff" stop-opacity="0.2"/>
+      <stop offset="55%" stop-color="#a98bff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#050814" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sn-lane" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#72d6ff" stop-opacity="0"/>
+      <stop offset="32%" stop-color="#72d6ff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#a98bff" stop-opacity="0.52"/>
+    </linearGradient>
+    <linearGradient id="sn-chord" x1="0" y1="0" x2="1" y2="0.5">
+      <stop offset="0%" stop-color="#72d6ff" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#d8ecff" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#a98bff" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#sn-sky)"/>
+  <rect width="1440" height="900" fill="url(#sn-neb-a)"/>
+  <rect width="1440" height="900" fill="url(#sn-neb-b)"/>
+  <rect width="1440" height="900" fill="url(#sn-horizon)"/>
+  <!-- Perspective rhythm highway -->
+  <g stroke="url(#sn-lane)" stroke-width="1">
+    <line x1="720" y1="260" x2="-120" y2="900"/>
+    <line x1="720" y1="260" x2="140" y2="900"/>
+    <line x1="720" y1="260" x2="360" y2="900"/>
+    <line x1="720" y1="260" x2="548" y2="900"/>
+    <line x1="720" y1="260" x2="720" y2="900" stroke-width="1.3" opacity="0.9"/>
+    <line x1="720" y1="260" x2="892" y2="900"/>
+    <line x1="720" y1="260" x2="1080" y2="900"/>
+    <line x1="720" y1="260" x2="1300" y2="900"/>
+    <line x1="720" y1="260" x2="1560" y2="900"/>
+  </g>
+  <!-- Astrolabe orbital arcs -->
+  <g fill="none" stroke="#a98bff" stroke-width="0.9" opacity="0.28">
+    <circle cx="1180" cy="180" r="240" stroke-dasharray="5 10"/>
+    <circle cx="1180" cy="180" r="350" stroke-dasharray="2 14" stroke="#72d6ff" opacity="0.7"/>
+    <ellipse cx="720" cy="260" rx="440" ry="62" stroke="#72d6ff" opacity="0.18"/>
+  </g>
+  <!-- Constellation chords -->
+  <g fill="none" stroke="url(#sn-chord)" stroke-width="1.1" opacity="0.85">
+    <polyline points="96,170 264,96 446,184 622,88"/>
+    <line x1="264" y1="96" x2="210" y2="396" opacity="0.48"/>
+    <polyline points="848,92 1018,214 1180,180 1348,108 1396,312"/>
+    <line x1="1018" y1="214" x2="1126" y2="412" opacity="0.46"/>
+  </g>
+  <!-- Diamond vertices & center apex -->
+  <g fill="none" stroke="#72d6ff" stroke-width="1" opacity="0.65">
+    <rect x="441" y="179" width="10" height="10" transform="rotate(45 446 184)"/>
+    <rect x="1013" y="209" width="10" height="10" transform="rotate(45 1018 214)"/>
+    <rect x="713" y="253" width="14" height="14" transform="rotate(45 720 260)" stroke="#eef7ff"/>
+  </g>
+  <!-- Crisp 4-point diamond stars -->
+  <g>
+    <path d="M264 78 L267.2 92.8 L282 96 L267.2 99.2 L264 114 L260.8 99.2 L246 96 L260.8 92.8 Z" fill="#72d6ff"/>
+    <path d="M1180 156 L1184.2 175.8 L1204 180 L1184.2 184.2 L1180 204 L1175.8 184.2 L1156 180 L1175.8 175.8 Z" fill="#f4faff"/>
+    <path d="M622 72 L624.8 85.2 L638 88 L624.8 90.8 L622 104 L619.2 90.8 L606 88 L619.2 85.2 Z" fill="#a98bff"/>
+    <path d="M848 78 L850.5 89.5 L862 92 L850.5 94.5 L848 106 L845.5 94.5 L834 92 L845.5 89.5 Z" fill="#72d6ff"/>
+    <path d="M1348 96 L1350.2 105.8 L1360 108 L1350.2 110.2 L1348 120 L1345.8 110.2 L1336 108 L1345.8 105.8 Z" fill="#c7b2ff"/>
+    <path d="M96 159 L98 168 L107 170 L98 172 L96 181 L94 172 L85 170 L94 168 Z" fill="#eef7ff" opacity="0.88"/>
+    <path d="M210 386 L211.8 394.2 L220 396 L211.8 397.8 L210 406 L208.2 397.8 L200 396 L208.2 394.2 Z" fill="#a98bff" opacity="0.85"/>
+    <path d="M1126 402 L1127.8 410.2 L1136 412 L1127.8 413.8 L1126 422 L1124.2 413.8 L1116 412 L1124.2 410.2 Z" fill="#72d6ff" opacity="0.85"/>
+    <path d="M1396 303 L1397.6 310.4 L1405 312 L1397.6 313.6 L1396 321 L1394.4 313.6 L1387 312 L1394.4 310.4 Z" fill="#eef7ff" opacity="0.8"/>
+    <circle cx="152" cy="84" r="1.8" fill="#ffffff" opacity="0.65"/>
+    <circle cx="388" cy="64" r="1.4" fill="#72d6ff" opacity="0.8"/>
+    <circle cx="536" cy="148" r="1.6" fill="#ffffff" opacity="0.55"/>
+    <circle cx="764" cy="126" r="1.5" fill="#c7b2ff" opacity="0.72"/>
+    <circle cx="942" cy="64" r="1.7" fill="#ffffff" opacity="0.62"/>
+    <circle cx="1086" cy="112" r="1.4" fill="#72d6ff" opacity="0.75"/>
+    <circle cx="1276" cy="248" r="1.8" fill="#ffffff" opacity="0.6"/>
+    <circle cx="138" cy="540" r="1.5" fill="#72d6ff" opacity="0.55"/>
+    <circle cx="1312" cy="648" r="1.6" fill="#c7b2ff" opacity="0.6"/>
+    <circle cx="312" cy="708" r="1.4" fill="#ffffff" opacity="0.45"/>
+    <circle cx="1174" cy="762" r="1.5" fill="#72d6ff" opacity="0.5"/>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+[package]
+name = "sonora-app"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+sonora-core = { path = "../core-model" }
+sonora-library = { path = "../library" }
+sonora-audio-engine = { path = "../audio-engine" }
+sonora-storage = { path = "../storage" }
+sonora-sync = { path = "../sync" }
+sonora-metadata-scraper = { path = "../metadata-scraper" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+zeroize = "1.8"
+base64 = "0.22"

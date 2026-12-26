@@ -1,0 +1,11 @@
+/* Modular stylesheet manifest (Phase 1 architectural refactor).
+   Desktop Lyrics window imports only tokens.css + worlds.css + lyrics-window.css. */
+@import './styles/tokens.css';
+@import './styles/layout.css';
+@import './styles/library.css';
+@import './styles/player.css';
+@import './styles/immersive.css';
+@import './styles/settings.css';
+@import './styles/lyrics-window.css';
+@import './styles/worlds.css';
+@import './styles/overlays.css';
