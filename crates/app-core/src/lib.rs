@@ -111,6 +111,9 @@ impl AppCore {
         let settings = SettingsStore::open(&data_dir);
         let mut playback = crate::playback::PlaybackService::new();
         playback.apply_settings(&settings.get());
+        // Always use the virtual sink in headless test constructors so CI
+        // runners without audio hardware never crash inside WASAPI/cpal.
+        playback.set_virtual_engine();
         Ok(Arc::new(Self {
             tombstones_path: data_dir.join("sync_tombstones.json"),
             preferred_meta_path: data_dir.join("sync_preferred_sources.json"),
