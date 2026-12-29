@@ -886,6 +886,15 @@ impl Default for ScraperConfig {
     }
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CacheSettings {
+    /// Optional custom cache directory. `None` uses `<data_dir>/cache`.
+    pub cache_dir: Option<String>,
+    /// Automatically clear disposable cache files when exiting the app.
+    pub clear_on_exit: bool,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppSettings {
@@ -895,6 +904,7 @@ pub struct AppSettings {
     pub playback: PlaybackSettings,
     pub sync: SyncSettings,
     pub scraper: ScraperConfig,
+    pub cache: CacheSettings,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

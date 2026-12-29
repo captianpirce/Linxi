@@ -173,6 +173,15 @@ export function mergeSettings(base: AppSettings, patch: DeepPartial<AppSettings>
           sources: { ...(base.scraper?.sources ?? {}), ...(patch.scraper.sources ?? {}) },
         } as AppSettings['scraper'])
       : base.scraper,
+    cache: patch.cache
+      ? {
+          cache_dir:
+            'cache_dir' in patch.cache
+              ? (patch.cache.cache_dir ?? null)
+              : (base.cache?.cache_dir ?? null),
+          clear_on_exit: patch.cache.clear_on_exit ?? base.cache?.clear_on_exit ?? false,
+        }
+      : (base.cache ?? { cache_dir: null, clear_on_exit: false }),
   };
 }
 

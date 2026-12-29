@@ -53,6 +53,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useI18n } from '../../lib/i18n';
 import type {
   CloudChannel,
+  CacheStatus,
   DspSettings,
   ImportedFontInfo,
   LyricsWindowStyle,
@@ -98,10 +99,77 @@ export function PlaybackSection() {
   const bootstrap = useAppStore((state) => state.bootstrap);
   const player = useAppStore((state) => state.player);
   const runtime = useAppStore((state) => state.runtime);
+  const pushToast = useAppStore((state) => state.pushToast);
   const playback = settings.playback;
+  const cacheCfg = settings.cache ?? { cache_dir: null, clear_on_exit: false };
   const chain = player.chain;
   const [devices, setDevices] = useState<string[]>([]);
   const [loadingDevices, setLoadingDevices] = useState(false);
+  const [cacheStatus, setCacheStatus] = useState<CacheStatus | null>(null);
+  const [cacheBusy, setCacheBusy] = useState(false);
+
+  const loadCacheStatus = async () => {
+    try {
+      const st = await api.cacheGetStatus();
+      setCacheStatus(st);
+    } catch {
+      // Keep UI responsive when running on older backends.
+    }
+  };
+
+  const formatBytes = (bytes: number): string => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  };
+
+  const pickCacheDir = async () => {
+    try {
+      const picked = await api.systemPickFolder(cacheStatus?.effective_dir ?? cacheCfg.cache_dir ?? null);
+      if (!picked) return;
+      await settingsUpdate({ cache: { ...cacheCfg, cache_dir: picked } });
+      await loadCacheStatus();
+      pushToast(
+        'success',
+        tx('已更新缓存目录', 'Cache directory updated', 'キャッシュ先を更新しました'),
+        tx('封面缩略图已立即切换；WebView 界面缓存目录将在下次启动后生效。', 'Thumbnail cache switched immediately; WebView cache applies on next restart.', 'サムネイルは即時反映。WebView キャッシュは次回起動時に反映されます。'),
+      );
+    } catch (err) {
+      pushToast('error', tx('设置缓存目录失败', 'Failed to set cache directory', 'キャッシュ先の設定失敗'), err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const resetCacheDir = async () => {
+    try {
+      await settingsUpdate({ cache: { ...cacheCfg, cache_dir: null } });
+      await loadCacheStatus();
+      pushToast('success', tx('已恢复默认缓存目录', 'Cache directory reset', '既定キャッシュ先に戻しました'), tx('将使用便携数据目录下的 cache 文件夹。', 'Using default cache folder under data directory.', 'data 配下の cache フォルダを使用します。'));
+    } catch (err) {
+      pushToast('error', tx('恢复失败', 'Reset failed', 'リセット失敗'), err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleClearCache = async () => {
+    setCacheBusy(true);
+    try {
+      const res = await api.cacheClear();
+      await loadCacheStatus();
+      const lockedNote = res.skipped_locked > 0
+        ? tx(`（${res.skipped_locked} 个文件被占用，建议开启「退出后自动清理」）`, ` (${res.skipped_locked} in use; enable auto-clear on exit)`, `（${res.skipped_locked} 件は使用中のためスキップ）`)
+        : '';
+      pushToast(
+        'success',
+        tx('缓存清理完成', 'Cache cleared', 'キャッシュを削除しました'),
+        tx(`已释放 ${formatBytes(res.freed_bytes)}（删除 ${res.removed_files} 个文件）${lockedNote}`, `Freed ${formatBytes(res.freed_bytes)} (${res.removed_files} files)${lockedNote}`, `${formatBytes(res.freed_bytes)} 解放（${res.removed_files} 件削除）${lockedNote}`),
+      );
+    } catch (err) {
+      pushToast('error', tx('清理缓存失败', 'Clear cache failed', 'キャッシュ削除失敗'), err instanceof Error ? err.message : String(err));
+    } finally {
+      setCacheBusy(false);
+    }
+  };
 
   const loadDevices = async () => {
     setLoadingDevices(true);
@@ -117,6 +185,7 @@ export function PlaybackSection() {
 
   useEffect(() => {
     void loadDevices();
+    void loadCacheStatus();
   }, []);
 
   const updatePlayback = (patch: Partial<typeof playback>) => {
@@ -189,6 +258,92 @@ export function PlaybackSection() {
             description={tx('同一曲目多源并存时优先使用本地或 NAS 直连。', 'Prefers local/NAS direct streams over cloud drives.', '複数音源がある場合はローカル/NASを優先します。')}
             checked={playback.lan_first}
             onChange={(next) => updatePlayback({ lan_first: next })}
+          />
+        </div>
+      </SettingsCard>
+
+      <SettingsCard
+        id="settings-cache"
+        icon={HardDrive}
+        title={tx('缓存目录与清理', 'Cache Directory & Cleanup', 'キャッシュ管理')}
+        description={tx('自定义封面缩略图与界面缓存目录，支持手动清理或退出后自动清理。', 'Choose a custom cache folder, clear manually, or auto-clear on exit.', 'キャッシュ先の指定・手動削除・終了時の自動削除を設定します。')}
+        aside={(
+          <span className="readonly-badge">
+            {cacheStatus ? formatBytes(cacheStatus.total_bytes) : '—'}
+          </span>
+        )}
+      >
+        <div className="settings-switch-stack">
+          <div className="replaygain-mode-row audio-device-row">
+            <span>{tx('缓存目录', 'Cache Folder', 'キャッシュ先')}</span>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', flex: 1, minWidth: 240 }}>
+              <input
+                type="text"
+                readOnly
+                className="sonora-input"
+                style={{ flex: '1 1 240px', padding: '7px 10px' }}
+                value={cacheStatus?.effective_dir ?? cacheCfg.cache_dir ?? tx('默认（数据目录/cache）', 'Default (data/cache)', '既定 (data/cache)')}
+                aria-label={tx('缓存目录路径', 'Cache directory path', 'キャッシュパス')}
+              />
+              <button type="button" className="sonora-btn is-soft is-xs" onClick={() => void pickCacheDir()}>
+                <FolderOpen size={13} /> {tx('选择目录', 'Choose', '選択')}
+              </button>
+              <button type="button" className="sonora-btn is-ghost is-xs" onClick={() => void api.cacheOpenDir().catch(() => undefined)}>
+                <ArrowRight size={13} /> {tx('打开', 'Open', '開く')}
+              </button>
+              {(cacheCfg.cache_dir || cacheStatus?.custom_dir) && (
+                <button type="button" className="sonora-btn is-ghost is-xs" onClick={() => void resetCacheDir()}>
+                  <RefreshCw size={13} /> {tx('恢复默认', 'Reset', '既定に戻す')}
+                </button>
+              )}
+            </div>
+            <small>
+              {tx(
+                `当前占用：${cacheStatus ? `${formatBytes(cacheStatus.total_bytes)}（封面缩略图 ${formatBytes(cacheStatus.thumb_bytes)} · 界面缓存 ${formatBytes(cacheStatus.webview_bytes)} · ${cacheStatus.file_count} 个文件）` : '正在统计…'}`,
+                `Usage: ${cacheStatus ? `${formatBytes(cacheStatus.total_bytes)} (Thumbs ${formatBytes(cacheStatus.thumb_bytes)} · WebView ${formatBytes(cacheStatus.webview_bytes)} · ${cacheStatus.file_count} files)` : 'Calculating…'}`,
+                `使用量：${cacheStatus ? `${formatBytes(cacheStatus.total_bytes)}（サムネ ${formatBytes(cacheStatus.thumb_bytes)} · WebView ${formatBytes(cacheStatus.webview_bytes)} · ${cacheStatus.file_count} 件）` : '集計中…'}`,
+              )}
+            </small>
+          </div>
+
+          {cacheStatus?.restart_required_for_webview && (
+            <div className="settings-demo-tip">
+              <Info size={15} />
+              <span>{tx('封面缩略图已切换至新目录；WebView2 界面缓存将在下次重启应用后生效。', 'Thumbnail cache moved immediately. WebView2 cache directory will apply after restart.', 'サムネイル先は即時反映されました。WebView2 キャッシュ先は次回再起動後に反映されます。')}</span>
+            </div>
+          )}
+
+          <div className="replaygain-mode-row">
+            <span>{tx('手动清理', 'Manual Cleanup', '手動削除')}</span>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="sonora-btn is-soft is-xs"
+                onClick={() => void handleClearCache()}
+                disabled={cacheBusy}
+              >
+                <Trash2 size={13} /> {cacheBusy ? tx('清理中…', 'Clearing…', '削除中…') : tx('立即清理缓存', 'Clear Cache Now', '今すぐ削除')}
+              </button>
+              <button
+                type="button"
+                className="sonora-btn is-ghost is-xs"
+                onClick={() => void loadCacheStatus()}
+                disabled={cacheBusy}
+              >
+                <RefreshCw size={13} /> {tx('刷新统计', 'Refresh', '更新')}
+              </button>
+            </div>
+            <small>{tx('仅清理封面缩略图与 WebView2 临时缓存，不会影响曲库数据库、登录凭据、歌单、收藏或已导入字体。', 'Clears only disposable thumbnails and WebView2 caches. Library DB, credentials, playlists, favorites, and fonts are never touched.', 'サムネイルと WebView2 一時キャッシュのみ削除します。ライブラリ DB・認証情報・プレイリスト・お気に入り・フォントは保護されます。')}</small>
+          </div>
+
+          <SwitchRow
+            icon={Trash2}
+            title={tx('退出后自动清理缓存', 'Auto-Clear Cache on Exit', '終了時にキャッシュを自動削除')}
+            description={tx('正常退出应用时自动清理封面缩略图与可释放的界面缓存文件。', 'Automatically removes disposable thumbnail and WebView caches when exiting cleanly.', 'アプリ終了時にサムネイルと解放可能な WebView キャッシュを自動削除します。')}
+            checked={Boolean(cacheCfg.clear_on_exit)}
+            onChange={(next) => {
+              void settingsUpdate({ cache: { ...cacheCfg, clear_on_exit: next } }).then(() => void loadCacheStatus());
+            }}
           />
         </div>
       </SettingsCard>

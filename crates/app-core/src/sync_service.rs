@@ -290,6 +290,7 @@ impl AppCore {
                     next.scraper.acoustid_client_key = local.scraper.acoustid_client_key;
                 }
                 next.playback.output_device = local.playback.output_device;
+                next.cache.cache_dir = local.cache.cache_dir;
                 if let Some(ref font_path) = next.appearance.lyrics_font_path {
                     if !std::path::Path::new(font_path).is_file() {
                         next.appearance.lyrics_font_path = local.appearance.lyrics_font_path;
@@ -392,6 +393,7 @@ impl AppCore {
         let outcome = (|| -> AppResult<SyncSummary> {
             let mut sync_safe_settings = settings.clone();
             sync_safe_settings.scraper.acoustid_client_key.clear();
+            sync_safe_settings.cache.cache_dir = None;
             let settings_file = SettingsFile::from_serializable(&sync_safe_settings, now_ms()).map_err(e2a)?;
             let user_state = self.build_user_state()?;
             let snapshot = if sync.sync_library_snapshot {

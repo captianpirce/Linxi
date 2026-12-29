@@ -41,7 +41,7 @@ fn percent_decode(input: &str) -> String {
 /// Returns `Ok(None)` when the track has no embedded cover art.
 pub fn load_or_build_thumb_jpeg(
     core: &AppCore,
-    data_dir: &Path,
+    cache_dir: &Path,
     track_id: &str,
     max_dim: u32,
 ) -> Result<Option<Vec<u8>>, AppError> {
@@ -51,9 +51,9 @@ pub fn load_or_build_thumb_jpeg(
         return Ok(None);
     }
 
-    let cache_dir = data_dir.join("artwork_thumbs");
-    let cache_path = cache_dir.join(format!("{safe_id}_{dim}.jpg"));
-    let none_path = cache_dir.join(format!("{safe_id}.none"));
+    let thumbs_dir = crate::cache::active_thumbs_dir(cache_dir);
+    let cache_path = thumbs_dir.join(format!("{safe_id}_{dim}.jpg"));
+    let none_path = thumbs_dir.join(format!("{safe_id}.none"));
 
     if cache_path.is_file() {
         if let Ok(bytes) = std::fs::read(&cache_path) {
@@ -67,7 +67,7 @@ pub fn load_or_build_thumb_jpeg(
     }
 
     let Some((_cover_key, raw)) = core.library_get_artwork_raw(track_id)? else {
-        let _ = std::fs::create_dir_all(&cache_dir);
+        let _ = std::fs::create_dir_all(&thumbs_dir);
         let _ = std::fs::write(&none_path, b"");
         return Ok(None);
     };
@@ -92,10 +92,10 @@ pub fn load_or_build_thumb_jpeg(
         return Ok(None);
     }
 
-    let _ = std::fs::create_dir_all(&cache_dir);
+    let _ = std::fs::create_dir_all(&thumbs_dir);
     static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let tmp_path = cache_dir.join(format!("{safe_id}_{dim}.{}.{seq}.tmp", std::process::id()));
+    let tmp_path = thumbs_dir.join(format!("{safe_id}_{dim}.{}.{seq}.tmp", std::process::id()));
     if std::fs::write(&tmp_path, &out).is_ok() && std::fs::rename(&tmp_path, &cache_path).is_err() {
         let _ = std::fs::remove_file(&tmp_path);
     }
@@ -121,15 +121,15 @@ pub fn load_thumb_data_url(
 
 /// Remove cached thumbnails and `.none` marker for `track_id` so freshly
 /// scraped artwork appears immediately on the next `linxi-art://` request.
-pub fn invalidate_track_thumbs(data_dir: &Path, track_id: &str) {
+pub fn invalidate_track_thumbs(cache_dir: &Path, track_id: &str) {
     let safe_id = sanitize_track_id(track_id);
     if safe_id.is_empty() {
         return;
     }
-    let cache_dir = data_dir.join("artwork_thumbs");
-    let _ = std::fs::remove_file(cache_dir.join(format!("{safe_id}.none")));
+    let thumbs_dir = crate::cache::active_thumbs_dir(cache_dir);
+    let _ = std::fs::remove_file(thumbs_dir.join(format!("{safe_id}.none")));
     let prefix = format!("{safe_id}_");
-    if let Ok(rd) = std::fs::read_dir(&cache_dir) {
+    if let Ok(rd) = std::fs::read_dir(&thumbs_dir) {
         for entry in rd.flatten() {
             let name = entry.file_name();
             let name_s = name.to_string_lossy();
@@ -143,9 +143,9 @@ pub fn invalidate_track_thumbs(data_dir: &Path, track_id: &str) {
 /// Remove stale `.none` negative-cache markers after scanning (and optionally
 /// all cached `.jpg` thumbnails when `reread_tags` was requested) so newly
 /// embedded covers appear on the next `linxi-art://` request.
-pub fn invalidate_after_scan(data_dir: &Path, clear_all_thumbs: bool) {
-    let cache_dir = data_dir.join("artwork_thumbs");
-    if let Ok(rd) = std::fs::read_dir(&cache_dir) {
+pub fn invalidate_after_scan(cache_dir: &Path, clear_all_thumbs: bool) {
+    let thumbs_dir = crate::cache::active_thumbs_dir(cache_dir);
+    if let Ok(rd) = std::fs::read_dir(&thumbs_dir) {
         for entry in rd.flatten() {
             let name = entry.file_name();
             let name_s = name.to_string_lossy();
@@ -172,7 +172,7 @@ fn sniff_image_mime(bytes: &[u8]) -> &'static str {
 /// so WebView2's native image cache avoids Base64 inflation and JS heap retention.
 pub fn handle_artwork_protocol(
     core: Arc<AppCore>,
-    data_dir: PathBuf,
+    cache_dir: PathBuf,
     uri_path: &str,
     query: Option<&str>,
 ) -> tauri::http::Response<Vec<u8>> {
@@ -206,7 +206,7 @@ pub fn handle_artwork_protocol(
         .unwrap_or(128)
         .clamp(64, 640);
 
-    match load_or_build_thumb_jpeg(&core, &data_dir, &track_id, dim) {
+    match load_or_build_thumb_jpeg(&core, &cache_dir, &track_id, dim) {
         Ok(Some(bytes)) => tauri::http::Response::builder()
             .status(200)
             .header("Content-Type", sniff_image_mime(&bytes))

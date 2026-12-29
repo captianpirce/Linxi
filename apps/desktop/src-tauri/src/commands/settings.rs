@@ -134,8 +134,29 @@ pub fn settings_get(state: State<'_, RuntimeState>) -> CmdResult<AppSettings> {
 pub async fn settings_update(
     app: AppHandle,
     state: State<'_, RuntimeState>,
-    patch: serde_json::Value,
+    mut patch: serde_json::Value,
 ) -> CmdResult<AppSettings> {
+    let mut next_cache_dir_override: Option<std::path::PathBuf> = None;
+    if let Some(cache_obj) = patch.get_mut("cache").and_then(|v| v.as_object_mut()) {
+        if let Some(raw_dir) = cache_obj.get("cache_dir") {
+            if raw_dir.is_null() {
+                next_cache_dir_override = Some(crate::cache::default_cache_dir(&state.data_dir));
+            } else if let Some(s) = raw_dir.as_str() {
+                let trimmed = s.trim();
+                if trimmed.is_empty() {
+                    cache_obj.insert("cache_dir".into(), serde_json::Value::Null);
+                    next_cache_dir_override = Some(crate::cache::default_cache_dir(&state.data_dir));
+                } else {
+                    let validated = crate::cache::validate_custom_cache_dir(trimmed)?;
+                    cache_obj.insert(
+                        "cache_dir".into(),
+                        serde_json::Value::String(validated.to_string_lossy().into_owned()),
+                    );
+                    next_cache_dir_override = Some(validated);
+                }
+            }
+        }
+    }
     let reposition = patch
         .get("lyrics_window")
         .and_then(|v| v.as_object())
@@ -146,6 +167,11 @@ pub async fn settings_update(
     let next = tauri::async_runtime::spawn_blocking(move || core.settings_update(patch))
         .await
         .map_err(|e| AppError::internal(e.to_string()))??;
+    if let Some(new_dir) = next_cache_dir_override {
+        if let Ok(mut guard) = state.cache_dir.write() {
+            *guard = new_dir;
+        }
+    }
     if touches_lyrics {
         let _ = window::sync_from_settings(&app, &windows, &next.lyrics_window, reposition);
         window::emit_settings(&app, &next.lyrics_window);
@@ -200,12 +226,12 @@ pub async fn scraper_scrape_track(
     manual: Option<bool>,
 ) -> CmdResult<sonora_metadata_scraper::ScrapeOutcome> {
     let core = state.core.clone();
-    let data_dir = state.data_dir.clone();
+    let cache_dir = state.current_cache_dir();
     let tid = track_id.clone();
     let outcome = tauri::async_runtime::spawn_blocking(move || {
         let out = core.scrape_track(&tid, manual.unwrap_or(true))?;
         if out.status == "ok" {
-            crate::artwork::invalidate_track_thumbs(&data_dir, &tid);
+            crate::artwork::invalidate_track_thumbs(&cache_dir, &tid);
         }
         Ok::<_, AppError>(out)
     })
@@ -225,11 +251,11 @@ pub async fn scraper_scrape_album(
     manual: Option<bool>,
 ) -> CmdResult<Vec<sonora_metadata_scraper::ScrapeOutcome>> {
     let core = state.core.clone();
-    let data_dir = state.data_dir.clone();
+    let cache_dir = state.current_cache_dir();
     let (updated_ids, outcomes) = tauri::async_runtime::spawn_blocking(move || {
         let (ids, outs) = core.scrape_album_with_ids(&album, manual.unwrap_or(true))?;
         for tid in &ids {
-            crate::artwork::invalidate_track_thumbs(&data_dir, tid);
+            crate::artwork::invalidate_track_thumbs(&cache_dir, tid);
         }
         Ok::<_, AppError>((ids, outs))
     })
@@ -287,12 +313,12 @@ pub async fn scraper_apply_candidate(
     write_back_file: bool,
 ) -> CmdResult<sonora_app::settings::ScrapeApplyResult> {
     let core = state.core.clone();
-    let data_dir = state.data_dir.clone();
+    let cache_dir = state.current_cache_dir();
     let tid = track_id.clone();
     let res = tauri::async_runtime::spawn_blocking(move || {
         let out = core.scrape_apply_candidate(&tid, candidate, fields, overwrite, write_back_file)?;
         if out.applied_db.iter().any(|f| f == "cover") {
-            crate::artwork::invalidate_track_thumbs(&data_dir, &tid);
+            crate::artwork::invalidate_track_thumbs(&cache_dir, &tid);
         }
         let ps = core.playback_state();
         let refreshed_player = (ps.track_id.as_deref() == Some(&tid)).then_some(ps);
@@ -315,12 +341,12 @@ pub async fn library_update_track_tags(
     input: sonora_app::settings::ManualTrackTagsInput,
 ) -> CmdResult<sonora_app::settings::ScrapeApplyResult> {
     let core = state.core.clone();
-    let data_dir = state.data_dir.clone();
+    let cache_dir = state.current_cache_dir();
     let tid = track_id.clone();
     let res = tauri::async_runtime::spawn_blocking(move || {
         let out = core.library_update_track_tags(&tid, input)?;
         if out.applied_db.iter().any(|f| f == "cover") {
-            crate::artwork::invalidate_track_thumbs(&data_dir, &tid);
+            crate::artwork::invalidate_track_thumbs(&cache_dir, &tid);
         }
         let ps = core.playback_state();
         let refreshed_player = (ps.track_id.as_deref() == Some(&tid)).then_some(ps);
@@ -343,13 +369,13 @@ pub async fn scraper_scrape_tracks_batch(
     write_back_file: Option<bool>,
 ) -> CmdResult<sonora_app::settings::BatchScrapeSummary> {
     let core = state.core.clone();
-    let data_dir = state.data_dir.clone();
+    let cache_dir = state.current_cache_dir();
     let app_ev = app.clone();
     let wb = write_back_file.unwrap_or(false);
     let summary = tauri::async_runtime::spawn_blocking(move || {
         core.scrape_tracks_batch(&track_ids, wb, |progress, updated_tid| {
             if let Some(tid) = updated_tid {
-                crate::artwork::invalidate_track_thumbs(&data_dir, tid);
+                crate::artwork::invalidate_track_thumbs(&cache_dir, tid);
             }
             let _ = app_ev.emit("scraper:progress", progress);
         })
@@ -371,6 +397,59 @@ pub async fn audio_list_output_devices(state: State<'_, RuntimeState>) -> CmdRes
     tauri::async_runtime::spawn_blocking(move || Ok(core.audio_list_output_devices()))
         .await
         .map_err(|e| AppError::internal(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn cache_get_status(state: State<'_, RuntimeState>) -> CmdResult<crate::cache::CacheStatus> {
+    let data_dir = state.data_dir.clone();
+    let cache_dir = state.current_cache_dir();
+    let startup_cache_dir = state.startup_cache_dir.clone();
+    let cache_cfg = state.core.settings_get()?.cache;
+    tauri::async_runtime::spawn_blocking(move || {
+        Ok(crate::cache::get_status(
+            &data_dir,
+            &cache_dir,
+            &startup_cache_dir,
+            cache_cfg.cache_dir,
+            cache_cfg.clear_on_exit,
+        ))
+    })
+    .await
+    .map_err(|e| AppError::internal(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn cache_clear(state: State<'_, RuntimeState>) -> CmdResult<crate::cache::CacheClearResult> {
+    let data_dir = state.data_dir.clone();
+    let cache_dir = state.current_cache_dir();
+    let startup_cache_dir = state.startup_cache_dir.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        Ok(crate::cache::clear_cache(&data_dir, &cache_dir, &startup_cache_dir))
+    })
+    .await
+    .map_err(|e| AppError::internal(e.to_string()))?
+}
+
+#[tauri::command]
+pub fn cache_open_dir(state: State<'_, RuntimeState>) -> CmdResult<()> {
+    let dir = state.current_cache_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("explorer.exe")
+            .arg(&dir)
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| AppError::new("open_dir_failed", e.to_string()))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = dir;
+        Err(AppError::new("unsupported", "当前系统暂不支持直接打开缓存目录"))
+    }
 }
 
 #[tauri::command]

@@ -922,6 +922,7 @@ fn is_nullable_setting_key(key: &str) -> bool {
         key,
         "lyrics_font_path"
             | "output_device"
+            | "cache_dir"
             | "imported_name"
             | "x"
             | "y"
@@ -1034,6 +1035,36 @@ mod tests {
         assert_eq!(reopened.appearance.lyrics_font_path, None);
         assert_eq!(reopened.playback.output_device, None);
         assert_eq!(reopened.playback.dsp.imported_name, None);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn cache_settings_persist_and_reset_nullable_dir() {
+        let dir = test_dir();
+        let store = SettingsStore::open(&dir);
+        assert_eq!(store.get().cache.cache_dir, None);
+        assert!(!store.get().cache.clear_on_exit);
+
+        let updated = store
+            .update(json!({
+                "cache": {
+                    "cache_dir": "D:/LinxiCache",
+                    "clear_on_exit": true
+                }
+            }))
+            .unwrap();
+        assert_eq!(updated.cache.cache_dir.as_deref(), Some("D:/LinxiCache"));
+        assert!(updated.cache.clear_on_exit);
+
+        let reset = store
+            .update(json!({ "cache": { "cache_dir": null } }))
+            .unwrap();
+        assert_eq!(reset.cache.cache_dir, None);
+        assert!(reset.cache.clear_on_exit);
+
+        let reopened = SettingsStore::open(&dir).get();
+        assert_eq!(reopened.cache.cache_dir, None);
+        assert!(reopened.cache.clear_on_exit);
         let _ = fs::remove_dir_all(dir);
     }
 

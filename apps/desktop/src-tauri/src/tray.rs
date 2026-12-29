@@ -3,10 +3,27 @@ use tauri::menu::MenuBuilder;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager};
 
+pub(crate) fn run_exit_cache_cleanup(app: &AppHandle) {
+    let state = app.state::<RuntimeState>();
+    if state.cache_cleared_on_exit.swap(true, std::sync::atomic::Ordering::AcqRel) {
+        return;
+    }
+    let clear_on_exit = state
+        .core
+        .settings_get()
+        .map(|s| s.cache.clear_on_exit)
+        .unwrap_or(false);
+    if clear_on_exit {
+        let cur = state.current_cache_dir();
+        let _ = crate::cache::clear_cache(&state.data_dir, &cur, &state.startup_cache_dir);
+    }
+}
+
 pub(crate) fn clean_exit(app: &AppHandle) {
     let _ = app.state::<RuntimeState>().core.player_stop();
     window::close_all_overlays(app);
     let _ = app.remove_tray_by_id("linxi-tray");
+    run_exit_cache_cleanup(app);
     app.exit(0);
 }
 

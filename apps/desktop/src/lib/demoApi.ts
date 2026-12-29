@@ -23,6 +23,8 @@ import type {
   AuthBeginResult,
   AuthCompleteResult,
   AuthPollResult,
+  CacheClearResult,
+  CacheStatus,
   ChannelStatus,
   CloudChannel,
   DriverDescriptor,
@@ -109,6 +111,7 @@ function normalizeDemoSettings(raw: unknown): AppSettings {
     },
     playback: { ...base.playback, ...(r.playback ?? {}) },
     sync: { ...base.sync, ...(r.sync ?? {}) },
+    cache: { ...(base.cache ?? { cache_dir: null, clear_on_exit: false }), ...(r.cache ?? {}) },
   };
 }
 
@@ -410,6 +413,10 @@ export class DemoAdapter implements SonoraApi {
       },
       playback: { ...current.playback, ...(patch.playback ?? {}) },
       sync: { ...current.sync, ...(patch.sync ?? {}) },
+      cache: {
+        ...(current.cache ?? { cache_dir: null, clear_on_exit: false }),
+        ...(patch.cache ?? {}),
+      },
     };
     next.appearance.accent_color = normalizeHex(String(next.appearance.accent_color)) ?? '#2f7cf6';
     if (next.appearance.library_view !== 'grid') next.appearance.library_view = 'list';
@@ -1703,6 +1710,34 @@ export class DemoAdapter implements SonoraApi {
 
   async audioListOutputDevices(): Promise<string[]> {
     return ['系统默认输出（演示）', 'Speakers (Realtek High Definition Audio)', 'Headphones (USB DAC Demo)'];
+  }
+
+  async cacheGetStatus(): Promise<CacheStatus> {
+    const cur = this.data.settings.cache?.cache_dir ?? null;
+    return {
+      effective_dir: cur ?? 'D:\\Linxi\\data\\cache',
+      default_dir: 'D:\\Linxi\\data\\cache',
+      custom_dir: cur,
+      clear_on_exit: Boolean(this.data.settings.cache?.clear_on_exit),
+      total_bytes: 18 * 1024 * 1024,
+      thumb_bytes: 6 * 1024 * 1024,
+      webview_bytes: 12 * 1024 * 1024,
+      file_count: 142,
+      restart_required_for_webview: false,
+    };
+  }
+
+  async cacheClear(): Promise<CacheClearResult> {
+    return {
+      freed_bytes: 18 * 1024 * 1024,
+      removed_files: 142,
+      skipped_locked: 0,
+      remaining_bytes: 0,
+    };
+  }
+
+  async cacheOpenDir(): Promise<void> {
+    // No-op in browser demo.
   }
 
   async windowHideToTray(): Promise<void> {

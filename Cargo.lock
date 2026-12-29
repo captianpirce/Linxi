@@ -3635,7 +3635,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-app"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -3653,7 +3653,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-audio-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "alac-encoder",
  "cpal",
@@ -3671,7 +3671,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3680,7 +3680,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -3701,7 +3701,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-library"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "encoding_rs",
@@ -3719,7 +3719,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-metadata-scraper"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -3731,7 +3731,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -3755,7 +3755,7 @@ dependencies = [
 
 [[package]]
 name = "sonora-sync"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "flate2",

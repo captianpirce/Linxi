@@ -8,6 +8,8 @@ import type {
   AuthBeginResult,
   AuthCompleteResult,
   AuthPollResult,
+  CacheClearResult,
+  CacheStatus,
   ChannelStatus,
   DriverDescriptor,
   DspSettings,
@@ -193,6 +195,9 @@ export interface SonoraApi {
   fontsImport(name: string, dataBase64: string): Promise<ImportedFontInfo>;
   fontsReadBase64(path: string): Promise<string>;
   audioListOutputDevices(): Promise<string[]>;
+  cacheGetStatus(): Promise<CacheStatus>;
+  cacheClear(): Promise<CacheClearResult>;
+  cacheOpenDir(): Promise<void>;
   windowHideToTray(): Promise<void>;
   windowMinimize(): Promise<void>;
   windowToggleMaximize(): Promise<boolean>;
@@ -867,6 +872,18 @@ class TauriAdapter implements SonoraApi {
   async audioListOutputDevices(): Promise<string[]> {
     const res = await this.call<string[]>('audio_list_output_devices');
     return Array.isArray(res) ? res : [];
+  }
+
+  async cacheGetStatus(): Promise<CacheStatus> {
+    return (await this.call('cache_get_status')) as CacheStatus;
+  }
+
+  async cacheClear(): Promise<CacheClearResult> {
+    return (await this.call('cache_clear')) as CacheClearResult;
+  }
+
+  async cacheOpenDir(): Promise<void> {
+    await this.call('cache_open_dir');
   }
 
   async windowHideToTray(): Promise<void> {

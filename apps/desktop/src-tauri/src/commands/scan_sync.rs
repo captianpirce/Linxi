@@ -13,7 +13,7 @@ fn emit_scan(app: &AppHandle, run: &ScanRun) {
 fn spawn_scan(
     app: AppHandle,
     core: Arc<AppCore>,
-    data_dir: std::path::PathBuf,
+    cache_dir: std::path::PathBuf,
     run: ScanRun,
     request: ScanRequest,
 ) {
@@ -32,7 +32,7 @@ fn spawn_scan(
             emit_scan(&app_progress, &r);
         };
         let result = core.execute_scan(&run.id, &request, &cancel, Some(&mut progress_fn));
-        crate::artwork::invalidate_after_scan(&data_dir, request.reread_tags);
+        crate::artwork::invalidate_after_scan(&cache_dir, request.reread_tags);
         match core.scan_get(&run.id) {
             Ok(final_run) => emit_scan(&app, &final_run),
             Err(_) => {
@@ -55,7 +55,7 @@ pub fn scan_start(
     request: ScanRequest,
 ) -> CmdResult<ScanRun> {
     let run = state.core.begin_scan(request.clone())?;
-    spawn_scan(app, state.core.clone(), state.data_dir.clone(), run.clone(), request);
+    spawn_scan(app, state.core.clone(), state.current_cache_dir(), run.clone(), request);
     Ok(run)
 }
 
@@ -78,7 +78,7 @@ pub fn scan_start_enabled(
         match state.core.begin_scan(req.clone()) {
             Ok(run) => {
                 runs.push(run.clone());
-                spawn_scan(app.clone(), state.core.clone(), state.data_dir.clone(), run, req);
+                spawn_scan(app.clone(), state.core.clone(), state.current_cache_dir(), run, req);
             }
             Err(_) => continue,
         }

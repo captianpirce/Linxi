@@ -1,4 +1,5 @@
 mod artwork;
+mod cache;
 mod commands;
 mod media_keys;
 mod state_pump;
@@ -9,7 +10,7 @@ mod window;
 use sonora_app::{AppCore, AppError};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
 use window::WindowRuntime;
@@ -19,9 +20,21 @@ pub(crate) type CmdResult<T> = Result<T, AppError>;
 pub(crate) struct RuntimeState {
     pub(crate) core: Arc<AppCore>,
     pub(crate) data_dir: std::path::PathBuf,
+    pub(crate) startup_cache_dir: std::path::PathBuf,
+    pub(crate) cache_dir: RwLock<std::path::PathBuf>,
+    pub(crate) cache_cleared_on_exit: AtomicBool,
     pub(crate) windows: Arc<WindowRuntime>,
     pub(crate) qr_sessions: Arc<Mutex<HashMap<String, commands::providers::QrSession>>>,
     pub(crate) main_suspended: AtomicBool,
+}
+
+impl RuntimeState {
+    pub(crate) fn current_cache_dir(&self) -> std::path::PathBuf {
+        self.cache_dir
+            .read()
+            .map(|p| p.clone())
+            .unwrap_or_else(|e| e.into_inner().clone())
+    }
 }
 
 pub(crate) fn update_main_suspended(app: &AppHandle, suspended: bool) {
@@ -68,7 +81,7 @@ pub fn run() {
                 let state = app.state::<RuntimeState>();
                 let resp = artwork::handle_artwork_protocol(
                     state.core.clone(),
-                    state.data_dir.clone(),
+                    state.current_cache_dir(),
                     &path,
                     query.as_deref(),
                 );
@@ -165,9 +178,18 @@ pub fn run() {
                 std::io::Error::other(msg)
             })?;
             let settings = core.settings_get()?;
-            // Keep WebView2 cache local to the same portable data directory.
-            let webview_dir = Some(data_dir.join("webview"));
-            let _ = std::fs::create_dir_all(data_dir.join("webview"));
+            let effective_cache = cache::effective_cache_dir(&data_dir, settings.cache.cache_dir.as_deref());
+            let cache_dir = if std::fs::create_dir_all(&effective_cache).is_ok() {
+                effective_cache
+            } else {
+                let fallback = cache::default_cache_dir(&data_dir);
+                let _ = std::fs::create_dir_all(&fallback);
+                fallback
+            };
+            // Keep WebView2 cache inside the configured cache directory.
+            let active_wv = cache::active_webview_dir(&cache_dir);
+            let _ = std::fs::create_dir_all(&active_wv);
+            let webview_dir = Some(active_wv);
             let windows = Arc::new(WindowRuntime::new(
                 &settings.lyrics_window,
                 webview_dir.clone(),
@@ -175,6 +197,9 @@ pub fn run() {
             app.manage(RuntimeState {
                 core: core.clone(),
                 data_dir: data_dir.clone(),
+                startup_cache_dir: cache_dir.clone(),
+                cache_dir: RwLock::new(cache_dir),
+                cache_cleared_on_exit: AtomicBool::new(false),
                 windows: windows.clone(),
                 qr_sessions: Arc::new(Mutex::new(HashMap::new())),
                 main_suspended: AtomicBool::new(false),
@@ -318,14 +343,22 @@ pub fn run() {
             commands::settings::fonts_import,
             commands::settings::fonts_read_base64,
             commands::settings::audio_list_output_devices,
+            commands::settings::cache_get_status,
+            commands::settings::cache_clear,
+            commands::settings::cache_open_dir,
             commands::settings::window_hide_to_tray,
             commands::settings::window_minimize,
             commands::settings::window_toggle_maximize,
             commands::settings::window_close,
             commands::settings::window_start_dragging,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Sonora");
+        .build(tauri::generate_context!())
+        .expect("error while building Sonora")
+        .run(|app_handle, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                tray::run_exit_cache_cleanup(app_handle);
+            }
+        });
 }
 
 fn build_main_window(

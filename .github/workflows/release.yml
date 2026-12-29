@@ -1,0 +1,87 @@
+name: Release Windows x64
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.1)"
+        required: true
+        default: "v0.1.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Build frontend (TypeScript + Vite)
+        working-directory: apps/desktop
+        run: npm run build
+
+      - name: Run Rust unit & integration tests
+        run: cargo test --locked
+
+      - name: Build Release binary (Linxi.exe)
+        run: cargo build --release --locked -p sonora-desktop
+
+      - name: Compute SHA-256 checksum
+        id: hash
+        shell: pwsh
+        run: |
+          $exe = "target/release/Linxi.exe"
+          $len = (Get-Item $exe).Length
+          $sha = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "$sha  Linxi.exe" | Set-Content -Path "target/release/Linxi.exe.sha256" -Encoding ASCII
+          "size=$len" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "sha256=$sha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Linxi.exe: $len bytes, SHA-256: $sha"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: "聆汐 · Linxi ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          generate_release_notes: true
+          body: |
+            聆汐 · Linxi Windows x64 Release（由 GitHub Actions 自动构建发布）
+
+            - 文件：`Linxi.exe`（`${{ steps.hash.outputs.size }}` bytes）
+            - SHA-256：`${{ steps.hash.outputs.sha256 }}`
+
+            ### 本次更新
+            - 新增缓存目录自定义指定（支持绝对路径选择、打开目录与一键恢复默认）
+            - 新增手动一键清理缓存（仅清理封面缩略图与 WebView2 临时缓存，保护曲库数据库、凭据、歌单、收藏与已导入字体）
+            - 新增「退出后自动清理缓存」开关（默认关闭）
+            - 跨设备 WebDAV 同步保留本机 `cache_dir` 不互相覆盖
+            - 新增 GitHub Actions Windows x64 自动构建与发行工作流
+          files: |
+            target/release/Linxi.exe
+            target/release/Linxi.exe.sha256

@@ -204,6 +204,10 @@ export function defaultDemoSettings(): AppSettings {
       remote_etag: null,
       last_error: null,
     },
+    cache: {
+      cache_dir: null,
+      clear_on_exit: false,
+    },
   };
 }
 

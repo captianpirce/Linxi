@@ -228,6 +228,30 @@ export interface SyncSettings {
   last_error: string | null;
 }
 
+export interface CacheSettings {
+  cache_dir: string | null;
+  clear_on_exit: boolean;
+}
+
+export interface CacheStatus {
+  effective_dir: string;
+  default_dir: string;
+  custom_dir: string | null;
+  clear_on_exit: boolean;
+  total_bytes: number;
+  thumb_bytes: number;
+  webview_bytes: number;
+  file_count: number;
+  restart_required_for_webview: boolean;
+}
+
+export interface CacheClearResult {
+  freed_bytes: number;
+  removed_files: number;
+  skipped_locked: number;
+  remaining_bytes: number;
+}
+
 export interface AppSettings {
   schema_version: number;
   appearance: AppearanceSettings;
@@ -235,6 +259,7 @@ export interface AppSettings {
   playback: PlaybackSettings;
   sync: SyncSettings;
   scraper?: ScraperConfig;
+  cache?: CacheSettings;
 }
 
 export type ScrapeMode = 'missing_only' | 'manual_only' | 'overwrite_selected';
