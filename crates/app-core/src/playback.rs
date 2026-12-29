@@ -110,6 +110,10 @@ impl PlaybackService {
         order
     }
 
+    pub(crate) fn set_virtual_engine(&mut self) {
+        self.engine = AudioEngine::new_virtual(48_000, 2).ok();
+    }
+
     pub fn ensure_engine(&mut self) -> AppResult<&mut AudioEngine> {
         if self.engine.as_ref().is_some_and(|e| e.is_stream_lost()) {
             self.engine = None;
