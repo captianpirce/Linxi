@@ -1,4 +1,4 @@
-# 聆汐 · Linxi（v0.1.0 源码维护版）
+# 聆汐 · Linxi（源码维护版）
 
 > 本 README 保留了旧版 Sonora 阶段的工程验收记录，供内核回归参考；用户可见产品名为「聆汐 · Linxi」。前端安装与构建统一使用 `pnpm`（`pnpm install` / `pnpm build` / `pnpm dev`）。Rust crate / 可执行文件名中的 `sonora` 为兼容旧数据的内部标识。
 
